@@ -19,6 +19,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 #include <boost/fusion/support/detail/as_fusion_element.hpp>
 #include <boost/fusion/support/pair.hpp>
+#include <boost/type_traits/conditional.hpp>
 
 namespace boost { namespace fusion
 {
@@ -56,7 +57,14 @@ namespace boost { namespace fusion
             >...>
         result_type;
 
-        return result_type(arg...);
+        // A single sequence argument is the value, not a source map sequence.
+        // Force its conversion to the keyed pair while retaining ordinary
+        // arguments unchanged.
+        return result_type(static_cast<typename boost::conditional<
+            sizeof...(T) == 1 && traits::is_sequence<T>::value,
+            fusion::pair<Key, typename detail::as_fusion_element<T>::type>,
+            T
+        >::type const&>(arg)...);
     }
  }}
 

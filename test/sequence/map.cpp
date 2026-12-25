@@ -7,6 +7,9 @@
 #include <boost/detail/lightweight_test.hpp>
 #include <boost/fusion/container/map/map.hpp>
 #include <boost/fusion/container/generation/make_map.hpp>
+#include <boost/fusion/container/generation/make_vector.hpp>
+#include <boost/fusion/sequence/intrinsic/size.hpp>
+#include <boost/core/ref.hpp>
 #include <boost/fusion/sequence/intrinsic/at_key.hpp>
 #include <boost/fusion/sequence/intrinsic/value_at_key.hpp>
 #include <boost/fusion/sequence/intrinsic/has_key.hpp>
@@ -150,6 +153,45 @@ main()
         BOOST_TEST(at_key<int>(make_map<char, int>('X', 123)) == 123);
     }
     
+    // A sequence passed as a map value is not the source sequence of the map.
+    {
+        typedef vector<> empty_vector;
+        typedef map<pair<int, empty_vector> > empty_map;
+        empty_map m = make_map<int>(make_vector());
+        BOOST_TEST(fusion::size(at_key<int>(m)) == 0);
+
+        typedef vector<int, char> data_vector;
+        typedef map<pair<int, data_vector> > data_map;
+        data_map n = make_map<int>(make_vector(42, 'x'));
+        BOOST_TEST(at_c<0>(at_key<int>(n)) == 42);
+        BOOST_TEST(at_c<1>(at_key<int>(n)) == 'x');
+        BOOST_TEST(at_key<char>(make_map<int, char>(make_vector(42, 'x'), 7)) == 7);
+
+        BOOST_TEST(at_key<int>(make_map<int>(8)) == 8);
+        BOOST_TEST(fusion::size(make_map()) == 0);
+
+        typedef vector<int> single_vector;
+        single_vector const single(9);
+        map<pair<int, single_vector> > one = make_map<int>(single);
+        BOOST_TEST(at_c<0>(at_key<int>(one)) == 9);
+
+        typedef map<pair<char, int> > inner_map;
+        map<pair<int, inner_map> > nested = make_map<int>(make_map<char>(17));
+        BOOST_TEST(at_key<char>(at_key<int>(nested)) == 17);
+
+        int value = 3;
+        typedef vector<int&, int const&> refs;
+        refs references = make_vector(boost::ref(value), boost::cref(value));
+        map<pair<int, refs> > alias = make_map<int>(references);
+        at_c<0>(at_key<int>(alias)) = 5;
+        BOOST_TEST(at_c<1>(at_key<int>(alias)) == 5);
+        BOOST_TEST(value == 5);
+
+        // Constructing a map directly from a sequence of pairs still works.
+        map<pair<int, int> > from_pairs(make_vector(make_pair<int>(23)));
+        BOOST_TEST(at_key<int>(from_pairs) == 23);
+    }
+
     {
         // test for copy construction of fusion pairs
         // make sure that the correct constructor is called
