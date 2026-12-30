@@ -8,6 +8,7 @@
 #define BOOST_FUSION_VALUE_AT_IMPL_09242011_1744
 
 #include <boost/fusion/support/config.hpp>
+#include <boost/type_traits/remove_const.hpp>
 #include <tuple>
 
 namespace boost { namespace fusion
@@ -23,7 +24,8 @@ namespace boost { namespace fusion
         struct value_at_impl<std_tuple_tag>
         {
             template <typename Sequence, typename N>
-            struct apply : std::tuple_element<N::value, Sequence> {};
+            struct apply : std::tuple_element<N::value,
+                typename remove_const<Sequence>::type> {};
         };
     }
 }}
